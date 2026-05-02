@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: NaijaPrice API - Nigerian Commodity Tracker and Barter App
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User management and trust scores
+  - name: prices
+    description: Commodity price tracking
+  - name: barter
+    description: Barter marketplace
+  - name: dashboard
+    description: Dashboard and analytics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,330 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Users
+  /users:
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create or upsert a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+
+  /users/leaderboard:
+    get:
+      operationId: getUserLeaderboard
+      tags: [users]
+      summary: Top contributors by trust score and contribution count
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  # Prices
+  /prices:
+    get:
+      operationId: listPrices
+      tags: [prices]
+      summary: List price reports with optional filters
+      parameters:
+        - name: commodity
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: lga
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceReport"
+    post:
+      operationId: createPriceReport
+      tags: [prices]
+      summary: Submit a new price report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePriceReportBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceReport"
+
+  /prices/{id}/verify:
+    post:
+      operationId: verifyPriceReport
+      tags: [prices]
+      summary: Upvote / verify a price report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceReport"
+
+  /prices/trends:
+    get:
+      operationId: getPriceTrends
+      tags: [prices]
+      summary: 24h price trends per commodity (up/down/stable)
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceTrend"
+
+  /prices/summary:
+    get:
+      operationId: getPriceSummary
+      tags: [prices]
+      summary: Avg, min, max prices grouped by commodity and state
+      parameters:
+        - name: commodity
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceSummary"
+
+  # Barter
+  /barter:
+    get:
+      operationId: listBarterListings
+      tags: [barter]
+      summary: List active barter listings
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: lga
+          in: query
+          schema:
+            type: string
+        - name: offerType
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BarterListing"
+    post:
+      operationId: createBarterListing
+      tags: [barter]
+      summary: Create a new barter listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBarterListingBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BarterListing"
+
+  /barter/{id}:
+    get:
+      operationId: getBarterListing
+      tags: [barter]
+      summary: Get a specific barter listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BarterListing"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBarterListing
+      tags: [barter]
+      summary: Update a barter listing status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBarterListingBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BarterListing"
+
+  /barter/{id}/matches:
+    get:
+      operationId: getBarterMatches
+      tags: [barter]
+      summary: Get algorithm-matched listings for a given listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BarterListing"
+
+  /barter/{id}/handshake:
+    post:
+      operationId: confirmBarterHandshake
+      tags: [barter]
+      summary: Confirm a barter deal (handshake)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandshakeBody"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BarterMatch"
+
+  # Dashboard
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Overall app stats - active listings, price changes, top contributors
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +365,276 @@ components:
       required:
         - status
 
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        state:
+          type: ["string", "null"]
+        lga:
+          type: ["string", "null"]
+        trustScore:
+          type: integer
+        contributionCount:
+          type: integer
+        badge:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - username
+        - trustScore
+        - contributionCount
+        - createdAt
+
+    CreateUserBody:
+      type: object
+      properties:
+        username:
+          type: string
+        state:
+          type: ["string", "null"]
+        lga:
+          type: ["string", "null"]
+      required:
+        - username
+
+    PriceReport:
+      type: object
+      properties:
+        id:
+          type: integer
+        commodity:
+          type: string
+        unit:
+          type: string
+        price:
+          type: number
+        state:
+          type: string
+        lga:
+          type: string
+        reporterUsername:
+          type: ["string", "null"]
+        reporterTrustScore:
+          type: ["integer", "null"]
+        verifiedCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - commodity
+        - unit
+        - price
+        - state
+        - lga
+        - verifiedCount
+        - createdAt
+
+    CreatePriceReportBody:
+      type: object
+      properties:
+        commodity:
+          type: string
+        unit:
+          type: string
+        price:
+          type: number
+        state:
+          type: string
+        lga:
+          type: string
+        reporterId:
+          type: ["integer", "null"]
+      required:
+        - commodity
+        - unit
+        - price
+        - state
+        - lga
+
+    PriceTrend:
+      type: object
+      properties:
+        commodity:
+          type: string
+        unit:
+          type: string
+        currentAvg:
+          type: number
+        previousAvg:
+          type: number
+        changePercent:
+          type: number
+        direction:
+          type: string
+        reportCount:
+          type: integer
+      required:
+        - commodity
+        - unit
+        - currentAvg
+        - previousAvg
+        - changePercent
+        - direction
+        - reportCount
+
+    PriceSummary:
+      type: object
+      properties:
+        commodity:
+          type: string
+        unit:
+          type: string
+        state:
+          type: string
+        avgPrice:
+          type: number
+        minPrice:
+          type: number
+        maxPrice:
+          type: number
+        reportCount:
+          type: integer
+      required:
+        - commodity
+        - unit
+        - state
+        - avgPrice
+        - minPrice
+        - maxPrice
+        - reportCount
+
+    BarterListing:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: ["integer", "null"]
+        username:
+          type: ["string", "null"]
+        userTrustScore:
+          type: ["integer", "null"]
+        offerType:
+          type: string
+        offerDescription:
+          type: string
+        needType:
+          type: string
+        needDescription:
+          type: string
+        state:
+          type: string
+        lga:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - offerType
+        - offerDescription
+        - needType
+        - needDescription
+        - state
+        - lga
+        - status
+        - createdAt
+
+    CreateBarterListingBody:
+      type: object
+      properties:
+        userId:
+          type: ["integer", "null"]
+        offerType:
+          type: string
+        offerDescription:
+          type: string
+        needType:
+          type: string
+        needDescription:
+          type: string
+        state:
+          type: string
+        lga:
+          type: string
+      required:
+        - offerType
+        - offerDescription
+        - needType
+        - needDescription
+        - state
+        - lga
+
+    UpdateBarterListingBody:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    HandshakeBody:
+      type: object
+      properties:
+        matchedListingId:
+          type: integer
+      required:
+        - matchedListingId
+
+    BarterMatch:
+      type: object
+      properties:
+        id:
+          type: integer
+        listing1Id:
+          type: integer
+        listing2Id:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - listing1Id
+        - listing2Id
+        - status
+        - createdAt
+
+    DashboardStats:
+      type: object
+      properties:
+        totalPriceReports:
+          type: integer
+        totalBarterListings:
+          type: integer
+        activeBarterListings:
+          type: integer
+        completedHandshakes:
+          type: integer
+        totalUsers:
+          type: integer
+        priceChanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceTrend"
+        topContributors:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+      required:
+        - totalPriceReports
+        - totalBarterListings
+        - activeBarterListings
+        - completedHandshakes
+        - totalUsers
+        - priceChanges
+        - topContributors
